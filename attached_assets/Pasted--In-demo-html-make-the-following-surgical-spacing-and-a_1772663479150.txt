@@ -1,0 +1,73 @@
+```
+In demo.html, make the following surgical spacing and alignment 
+fixes only. Do not touch s-landing, s-menu, any JavaScript, 
+menu data, colors, or anything not listed below.
+
+---
+
+**1. SCREEN HEADER BOTTOM PADDING**
+
+In the CSS for .screen-header, increase padding-bottom from 
+8px to 18px. This creates breathing room between the banner 
+and the first element on every inner screen.
+
+---
+
+**2. CREATE ACCOUNT SCREEN (s-signup) — CONDENSE TO COMPENSATE**
+
+To prevent the Create Account button from being pushed off 
+screen after adding the header padding above, make these 
+reductions on s-signup only:
+
+a) Reduce the gap between the Apple and Google buttons and 
+   the "or sign up with email" divider: change margin-bottom 
+   on each social button from 8px to 5px.
+
+b) Change .field margin-bottom from 14px to 10px — 
+   on s-signup only, by adding inline style="margin-bottom:10px" 
+   to each .field div on that screen.
+
+c) Change the .or-divider margin from 12px 0 to 8px 0 
+   on s-signup only, via inline style on that element.
+
+d) Remove the <div style="flex:1;min-height:10px;"></div> 
+   spacer div on s-signup entirely.
+
+---
+
+**3. VERIFY YOUR AGE SCREEN (s-verify) — ADD TOP MARGIN TO FIRST ELEMENT**
+
+On s-verify, the .id-note box (the gold left-border info box) 
+is the first element in .screen-body and is touching the banner.
+Add margin-top: 14px to the .id-note div via inline style.
+
+---
+
+**4. PAYMENT SCREEN (s-payment) — ADD TOP MARGIN TO AMOUNT DUE BOX**
+
+On s-payment, the .payment-amount div is the first element 
+in .screen-body and is touching the banner.
+Add margin-top: 14px to the .payment-amount div via inline style.
+
+---
+
+**5. GOOGLE PAY TEXT ALIGNMENT**
+
+Find the Google Pay .pay-method button on s-payment.
+The "G" icon currently uses a span with font-weight:900 and 
+font-size:.9rem which misaligns it vertically with the label.
+
+Replace the inner content of the Google Pay button with:
+<span class="pm-icon" 
+      style="font-size:1.2rem;display:block;
+             margin-bottom:3px;font-weight:900;
+             line-height:1.2rem;">G</span>
+Google Pay
+
+This matches the structure and sizing of the Card and 
+Apple Pay buttons exactly.
+
+---
+
+Do not change anything else.
+```

@@ -1,0 +1,106 @@
+Here's one consolidated prompt covering everything:
+
+```
+In demo.html, make the following surgical changes only. 
+Do not touch s-landing, s-menu, any JavaScript, menu data, 
+or colors.
+
+---
+
+**1. REMOVE PROGRESS DOTS**
+
+Find and delete every <div class="progress-dots">...</div> 
+block (including all .dot divs inside) on s-signup, s-verify, 
+s-cart, and s-payment.
+
+Remove these CSS rules from <style>:
+.progress-dots, .dot, .dot.active, .dot.done
+
+---
+
+**2. MOVE INLINE LOGO TO TOP RIGHT OF SCREEN HEADER**
+
+On screens s-signup, s-verify, s-cart, s-payment, 
+s-processing, s-ready:
+
+The screen-header currently has a back-btn on the left and 
+the logo lockup div before the screen-title. Restructure 
+each screen-header so the back-btn and the compact logo 
+sit on the SAME ROW, back-btn on the left, logo on the right, 
+using this wrapper:
+
+<div style="display:flex;align-items:center;
+            justify-content:space-between;
+            margin-bottom:10px;">
+  [existing back-btn here]
+  <div style="display:flex;align-items:center;gap:5px;">
+    <img src="cocktail_1.png"
+         style="width:20px;height:20px;object-fit:contain;
+                flex-shrink:0;">
+    <img src="logo_text.png"
+         style="height:14px;object-fit:contain;flex-shrink:0;">
+  </div>
+</div>
+
+Then the screen-title h2 and screen-sub p follow below this 
+row as normal. Remove any previously added standalone logo 
+lockup divs that were inserted before the h2.
+
+Also update .screen-header CSS padding to:
+padding: 36px 22px 8px;
+
+And update .screen-body CSS padding-bottom to 16px.
+
+---
+
+**3. SOCIAL LOGIN BUTTON HEIGHT FIX**
+
+In <style> add:
+.btn-social { 
+  height: 52px; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  gap: 10px; 
+}
+
+Add class="btn btn-social" to both the Apple and Google 
+buttons on s-signup. Remove any conflicting inline 
+display or gap styles already on those buttons.
+
+---
+
+**4. GROUP ORDER BUTTON — REDUCE HEIGHT AND ADD TOP MARGIN**
+
+Find the "Start a Group Order" button in s-cart.
+Change its padding to: padding: 10px;
+Add margin-top: 10px; to create separation from the 
+cart items list above it.
+
+---
+
+**5. GOOGLE PAY VERTICAL ALIGNMENT**
+
+Find the three .pay-method buttons on s-payment 
+(Card, Apple Pay, Google Pay).
+Ensure all three have identical height by adding to 
+.pay-method in CSS:
+height: 64px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+
+---
+
+**6. REMOVE COCKTAIL EMOJI FROM ORDER READY SCREEN**
+
+On s-ready, find the .ready-icon div inside .ready-icon-wrap.
+It currently contains a 🍹 emoji. Remove only the emoji — 
+leave the .ready-icon div and its styling intact but empty, 
+or replace the emoji with nothing.
+
+---
+
+Do not change anything else.
+```

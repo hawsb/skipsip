@@ -1,0 +1,94 @@
+## Replit Agent Prompt
+
+```
+Make the following surgical changes to demo.html only. 
+Do not rewrite the file. Do not change anything not listed below.
+
+---
+
+**1. LOGO — MENU SCREEN**
+
+In the menu header (id="s-menu"), find the venue-bar div that contains 
+the venue-name "The Barrel & Vine" and the cart-fab button.
+
+Replace the venue-name div with this:
+<div style="display:flex;align-items:center;gap:7px;">
+  <img src="cocktail_1.png" style="width:20px;height:20px;object-fit:contain;">
+  <img src="logo_text.png" style="height:18px;object-fit:contain;">
+</div>
+
+Keep the venue-status ("Live" dot) directly below it, unchanged.
+
+---
+
+**2. LOGO — ALL OTHER INNER SCREENS**
+
+On screens s-signup, s-verify, s-cart, s-payment, s-ready, find each 
+.screen-title element and prepend a cocktail_1.png icon inline, like this:
+
+<h2 class="screen-title">
+  <img src="cocktail_1.png" 
+       style="width:18px;height:18px;object-fit:contain;
+              vertical-align:middle;margin-right:6px;">
+  [existing title text here]
+</h2>
+
+Do not add any block-level elements. The icon must be inline inside the 
+existing h2 — no new divs, no new rows, no additional vertical space.
+
+For s-processing, add the same inline icon to the h2 that says 
+"Processing Payment…".
+
+---
+
+**3. REPLACE SPLIT BILL SECTION WITH GROUP ORDER BUTTON**
+
+In screen s-cart, find and completely remove the entire 
+<div class="split-section">…</div> block.
+
+In its place, insert:
+<button onclick="startGroupOrder()" 
+        style="width:100%;padding:13px;border-radius:50px;
+               border:1.5px solid rgba(245,237,208,0.2);
+               background:rgba(255,255,255,0.05);
+               color:var(--cream);font-size:.88rem;
+               font-weight:600;cursor:pointer;
+               display:flex;align-items:center;
+               justify-content:center;gap:8px;
+               margin-bottom:14px;
+               -webkit-tap-highlight-color:transparent;">
+  👥 Start a Group Order
+</button>
+
+Add this function in the <script> section:
+function startGroupOrder(){
+  showToast('🔗 Group order link copied — share with your friends!');
+}
+
+---
+
+**4. CLEAN UP SPLIT LOGIC**
+
+In the <script> section:
+
+a) Remove the splitPeople variable declaration (let splitPeople=1;)
+
+b) Remove the selectSplit() function entirely
+
+c) Update myShare() to simply: 
+   function myShare(){return cartTotal();}
+
+d) In renderSummary(), remove the splitLine variable and the 
+   ${splitLine} reference from the template literal. 
+   The summary should only show: Subtotal, Tip, Service fee, Total.
+
+e) In resetApp(), remove these two lines:
+   splitPeople=1;
+   document.querySelectorAll('.split-opt').forEach(...)
+   document.getElementById('split-note').textContent='';
+
+---
+
+Do not change any menu data, navigation, color variables, 
+payment logic, or anything else not listed above.
+```

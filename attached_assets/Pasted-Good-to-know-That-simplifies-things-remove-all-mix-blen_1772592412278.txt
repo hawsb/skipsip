@@ -1,0 +1,93 @@
+Good to know! That simplifies things — remove all `mix-blend-mode: screen` references from the prompt. Here's the corrected version:
+
+---
+
+## Corrected Replit Agent Prompt
+
+```
+I have a single-file mobile web app called demo.html (a bar ordering app mockup for SkipSip). I also have two image assets in the project: logo_text.png (the SkipSip wordmark, transparent background) and cocktail_1.png (a cocktail icon, transparent background). Make the following changes carefully and surgically — do not rewrite the file from scratch:
+
+---
+
+**1. REPLACE CSS LOGO WITH IMAGE ASSETS**
+
+Wherever the logo lockup appears (currently the .logo-lockup div on the landing screen using .logo-icon emoji and .logo-wordmark text), replace it with:
+- cocktail_1.png as the icon image (above the wordmark)
+- logo_text.png as the wordmark image (below the icon)
+
+Sizing:
+- cocktail_1.png: max-width 72px, display block, margin 0 auto 6px
+- logo_text.png: max-width 220px, display block, margin 0 auto
+
+Remove the old .logo-icon span and .logo-wordmark div. Keep .logo-tagline ("Skip the Wait. Order Your Drink.") below the images, unchanged.
+
+Also add a compact version of the logo to each inner screen header (screens: s-signup, s-verify, s-cart, s-payment, s-processing, s-ready). For inner screens, use only logo_text.png at max-width 90px, centered, placed above the screen-title text.
+
+---
+
+**2. PHONE SHELL — ALWAYS SHOW CHROME**
+
+Remove the @media condition that gates the phone border-radius, border, and notch (::before pseudo-element). Make these always apply regardless of viewport size:
+- border-radius: 40px
+- border: 8px solid #222
+- Add a home indicator: a div absolutely positioned at bottom: 8px, left: 50%, transform translateX(-50%), width 120px, height 5px, background rgba(255,255,255,0.25), border-radius 3px, z-index 999. Add this div inside #phone as the last child element.
+
+---
+
+**3. STATUS BAR — REPLACE EMOJI ICONS**
+
+Replace the 📶 and 🔋 emoji spans in .sb-icons with clean text/unicode equivalents:
+- Signal: `<span style="letter-spacing:1px;font-size:.65rem;">▂▄▆</span>`
+- Battery: `<span style="font-size:.65rem;border:1.5px solid var(--cream);border-radius:2px;padding:1px 4px;position:relative;">▮▮▮</span>`
+
+---
+
+**4. PROCESSING SCREEN — ADD BRANDING AND MESSAGE SEQUENCE**
+
+The processing screen (id="s-processing") currently just has a spinner and two lines of text. Make these changes:
+- Add logo_text.png (max-width 90px) above the spinner
+- Add a paragraph below the spinner with id="processing-msg" that cycles through these messages every 700ms using setInterval (clear after navigation away): "Contacting The Barrel & Vine…" → "Securing your order…" → "Almost there…"
+- Start the cycling when goTo('s-processing') is called. Clear the interval when goTo('s-ready') is called.
+
+---
+
+**5. PAYMENT SCREEN — SHOW/HIDE CARD FIELDS BY PAYMENT METHOD**
+
+When a pay-method button is clicked via selectPayMethod():
+- If Apple Pay is selected: hide the card-preview div and the two card field rows (card number, expiry/CVV), show a centered div with text "Authenticate with Face ID 👤" in gold
+- If Google Pay is selected: same as Apple Pay but text says "Authenticate with Google Pay G"
+- If Card is selected: show the card-preview and card field rows, hide the auth message
+
+Also in processPayment(): if Apple Pay or Google Pay is selected, show a toast "👤 Authenticated" before going to s-processing.
+
+---
+
+**6. ORDER NUMBER — RANDOMIZE**
+
+Replace the hardcoded #247 order number with a dynamically generated 3-digit number each time an order is placed. Generate it in processPayment() with: `const orderNum = Math.floor(Math.random()*900)+100`. Store it in a variable and display it wherever #247 currently appears (the order-number-card, the show-bartender paragraph, and the toast in startOrderAnimation).
+
+---
+
+**7. READY SCREEN — ADD RATING WIDGET AND FOOTER**
+
+At the bottom of s-ready, before the "Order Another Round" button, add:
+- A small label: "Rate your experience"
+- A row of 5 star buttons (★) that highlight gold on click (just visual, no logic needed)
+- Below the "Order Another Round" button, add a small footer: logo_text.png at max-width 70px, centered, with opacity 0.5
+
+---
+
+**8. LANDING SCREEN — FIX TOP PADDING**
+
+Change .landing-hero padding-top from 56px to 72px to prevent content from overlapping the absolute-positioned status bar.
+
+---
+
+**9. GOLD ACCENT DIVIDER ON INNER SCREEN HEADERS**
+
+Add to .screen-header in CSS: `border-bottom: 1px solid rgba(212,175,106,0.15);`
+
+---
+
+Do not change any menu data, cart logic, navigation logic, color variables, or anything not listed above. Make all edits in place on demo.html.
+```

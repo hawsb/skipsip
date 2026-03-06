@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SkipSip – Skip the Wait. Order Your Drink.</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --green:#2A4A2A; --green-dk:#1C3320; --green-lt:#3D6B3D;
+  --cream:#F5EDD0; --cream-dk:#E8DDB8; --red:#C0392B; --red-lt:#E74C3C;
+  --gold:#D4AF6A; --gray:#8A9A8A; --white:#FFFFFF;
+}
+html,body{height:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#111;overflow:hidden;}
+
+/* ── Phone Shell ── */
+#phone-shell{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a2a1a 0%,#0a0f0a 100%);}
+#phone{position:relative;width:100%;max-width:420px;height:100dvh;max-height:860px;background:var(--green-dk);overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.28);border-radius:40px;border:8px solid #222;}
+#phone::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:28px;background:#111;border-radius:0 0 18px 18px;z-index:999;}
+.home-indicator{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:5px;background:rgba(255,255,255,0.25);border-radius:3px;z-index:999;}
+
+/* ── Screens ── */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;transform:translateX(30px);-webkit-overflow-scrolling:touch;}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.screen.exit-left{opacity:0;transform:translateX(-30px);}
+.screen::-webkit-scrollbar{display:none;}
+.screen{-ms-overflow-style:none;scrollbar-width:none;}
+
+/* ── Typography ── */
+h2{font-size:1.4rem;font-weight:700;}
+h3{font-size:1.1rem;font-weight:600;}
+
+/* ── Buttons ── */
+.btn{display:block;width:100%;padding:16px;border:none;border-radius:50px;font-size:1rem;font-weight:700;cursor:pointer;transition:transform .12s ease,filter .12s ease;-webkit-tap-highlight-color:transparent;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg,var(--red-lt),var(--red));color:#fff;box-shadow:0 4px 18px rgba(192,57,43,.4);}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-outline{background:transparent;color:var(--cream);border:2px solid var(--cream);}
+.btn-gold{background:linear-gradient(135deg,#e8c47a,var(--gold));color:var(--green-dk);box-shadow:0 4px 18px rgba(212,175,106,.4);}
+
+/* ── Forms ── */
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:.75rem;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--cream-dk);margin-bottom:5px;}
+.field input{width:100%;padding:13px 15px;background:rgba(255,255,255,.08);border:1.5px solid rgba(245,237,208,.2);border-radius:12px;color:var(--cream);font-size:.95rem;font-family:inherit;outline:none;transition:border-color .2s;-webkit-appearance:none;}
+.field input:focus{border-color:var(--gold);}
+.field input::placeholder{color:rgba(245,237,208,.35);}
+
+/* ── Common headers ── */
+.screen-header{padding:36px 22px 18px;flex-shrink:0;border-bottom:1px solid rgba(212,175,106,0.15);}
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--gold);font-size:.88rem;font-weight:600;cursor:pointer;padding:0;margin-bottom:14px;-webkit-tap-highlight-color:transparent;}
+.screen-title{color:var(--cream);margin-bottom:3px;font-size:1.35rem;font-weight:700;}
+.screen-sub{color:var(--gray);font-size:.85rem;}
+.screen-body{padding:0 22px 16px;flex:1;display:flex;flex-direction:column;}
+.btn-social{height:52px;display:flex;align-items:center;justify-content:center;gap:10px;}
+
+/* ── Divider ── */
+.or-divider{text-align:center;color:var(--gray);font-size:.78rem;margin:12px 0;position:relative;}
+.or-divider::before,.or-divider::after{content:'';position:absolute;top:50%;width:38%;height:1px;background:rgba(245,237,208,.15);}
+.or-divider::before{left:0;}
+.or-divider::after{right:0;}
+
+/* ── Status bar ── */
+.status-bar{height:44px;background:transparent;display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex-shrink:0;position:absolute;top:0;left:0;right:0;z-index:100;}
+.sb-time{font-size:.8rem;font-weight:700;color:var(--cream);}
+.sb-icons{display:flex;gap:4px;align-items:center;font-size:.72rem;color:var(--cream);}
+
+/* ── Toast — INSIDE phone (absolute) ── */
+#toast{position:absolute;bottom:70px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(20,42,20,.96);border:1px solid rgba(212,175,106,.3);color:var(--cream);padding:10px 17px;border-radius:50px;font-size:.82rem;font-weight:600;white-space:nowrap;opacity:0;transition:opacity .3s,transform .3s;z-index:9999;pointer-events:none;max-width:88%;text-align:center;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ══ LANDING ══ */
+#s-landing{background:linear-gradient(160deg,var(--green-dk) 0%,#0f1f0f 100%);color:var(--cream);}
+.landing-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:72px 24px 20px;position:relative;overflow:hidden;}
+.landing-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 70% 30%,rgba(192,57,43,.18) 0%,transparent 70%),radial-gradient(ellipse 50% 50% at 20% 80%,rgba(212,175,106,.12) 0%,transparent 60%);}
+.logo-lockup{position:relative;text-align:center;margin-bottom:6px;}
+.logo-icon{font-size:2.8rem;display:block;filter:drop-shadow(0 4px 12px rgba(192,57,43,.5));margin-bottom:4px;}
+.logo-wordmark{font-size:2.6rem;font-weight:900;letter-spacing:-0.02em;line-height:1;font-family:'Playfair Display',serif;font-style:italic;}
+.logo-skip{color:#D4836D;}
+.logo-sip{color:#F5EDD0;}
+.logo-tagline{font-size:.8rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-top:5px;font-weight:600;}
+.landing-features{padding:0 18px 16px;display:grid;gap:9px;}
+.feature-card{background:rgba(255,255,255,.06);border:1px solid rgba(245,237,208,.12);border-radius:13px;padding:12px 15px;display:flex;align-items:flex-start;gap:11px;}
+.feature-icon{font-size:1.5rem;line-height:1;flex-shrink:0;margin-top:1px;}
+.feature-text h3{font-size:.88rem;color:var(--cream);margin-bottom:2px;font-weight:600;}
+.feature-text p{font-size:.75rem;color:var(--gray);line-height:1.4;}
+.landing-cta{padding:0 18px 32px;display:flex;flex-direction:column;gap:9px;}
+.star-rating{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:4px;}
+.stars{color:var(--gold);font-size:.95rem;}
+.rating-text{font-size:.72rem;color:var(--gray);}
+
+/* ══ SIGNUP ══ */
+#s-signup{background:var(--green-dk);color:var(--cream);}
+.terms-text{font-size:.7rem;color:var(--gray);text-align:center;margin-top:10px;line-height:1.5;}
+.terms-text a{color:var(--gold);text-decoration:none;}
+
+/* ══ ID VERIFY ══ */
+#s-verify{background:var(--green-dk);color:var(--cream);}
+.id-upload-area{border:2px dashed rgba(212,175,106,.5);border-radius:16px;padding:28px 18px;text-align:center;background:rgba(212,175,106,.05);cursor:pointer;margin-bottom:14px;transition:border-color .2s,background .2s;}
+.id-upload-area.scanned{border-color:#4CAF50;background:rgba(76,175,80,.08);}
+.id-upload-icon{font-size:2.4rem;display:block;margin-bottom:9px;}
+.id-upload-text{color:var(--cream);font-weight:600;margin-bottom:3px;font-size:.92rem;}
+.id-upload-sub{color:var(--gray);font-size:.75rem;}
+.verify-status{display:none;align-items:center;gap:11px;background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.4);border-radius:12px;padding:13px 15px;margin-bottom:14px;}
+.verify-status.show{display:flex;}
+.verify-checkmark{width:28px;height:28px;background:#4CAF50;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.88rem;flex-shrink:0;}
+.verify-detail{font-size:.75rem;color:var(--gray);}
+.id-note{background:rgba(212,175,106,.08);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:10px 13px;font-size:.78rem;color:var(--gray);margin-bottom:16px;line-height:1.55;}
+
+/* ══ MENU ══ */
+#s-menu{background:#0f1a0f;color:var(--cream);}
+.menu-header{background:linear-gradient(180deg,var(--green-dk) 0%,rgba(28,51,32,.97) 100%);padding:48px 16px 0;flex-shrink:0;position:sticky;top:0;z-index:10;}
+.venue-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.venue-name{font-size:1.1rem;font-weight:800;color:var(--cream);}
+.venue-status{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;color:#4CAF50;font-weight:600;}
+.status-dot{width:6px;height:6px;background:#4CAF50;border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.85);}}
+.cart-fab{background:var(--red);border:none;border-radius:50px;color:#fff;font-size:.78rem;font-weight:700;padding:7px 11px 7px 9px;cursor:pointer;display:flex;align-items:center;gap:5px;-webkit-tap-highlight-color:transparent;}
+.cart-fab:active{transform:scale(.95);}
+.cart-badge{background:#fff;color:var(--red);border-radius:50%;width:18px;height:18px;font-size:.66rem;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.category-tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:11px;-webkit-overflow-scrolling:touch;}
+.category-tabs::-webkit-scrollbar{display:none;}
+.tab-btn{flex-shrink:0;padding:6px 13px;border-radius:50px;border:1.5px solid rgba(245,237,208,.2);background:transparent;color:var(--gray);font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.tab-btn.active{background:var(--gold);border-color:var(--gold);color:var(--green-dk);}
+.menu-body{padding:10px 12px 80px;flex:1;}
+.menu-section-title{font-size:.68rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);margin:14px 0 7px;}
+.menu-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(245,237,208,.08);border-radius:13px;padding:11px;margin-bottom:8px;}
+.item-emoji{font-size:1.7rem;width:44px;height:44px;background:rgba(255,255,255,.06);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.item-info{flex:1;min-width:0;}
+.item-name{font-size:.88rem;font-weight:700;color:var(--cream);}
+.item-desc{font-size:.7rem;color:var(--gray);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item-price-row{display:flex;align-items:center;gap:7px;margin-top:3px;}
+.item-price{font-size:.82rem;font-weight:700;color:var(--gold);}
+.customize-link{font-size:.68rem;color:var(--gold);opacity:.7;cursor:pointer;text-decoration:underline;-webkit-tap-highlight-color:transparent;}
+.add-btn{width:32px;height:32px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
+.add-btn:active{transform:scale(.88);}
+.qty-control{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.qty-btn{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(245,237,208,.25);background:transparent;color:var(--cream);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.qty-num{font-size:.9rem;font-weight:700;color:var(--cream);min-width:14px;text-align:center;}
+/* Checkout bar at bottom of menu */
+.menu-checkout-bar{position:sticky;bottom:0;left:0;right:0;padding:12px 16px 16px;background:linear-gradient(0deg,rgba(15,26,15,1) 60%,rgba(15,26,15,0) 100%);z-index:20;}
+
+/* ══ CUSTOMIZE MODAL ══ */
+.modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{background:var(--green-dk);border-radius:24px 24px 0 0;padding:22px 22px 36px;width:100%;transform:translateY(100%);transition:transform .3s ease;}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-title{font-size:1.1rem;font-weight:700;color:var(--cream);margin-bottom:4px;}
+.modal-item-name{font-size:.82rem;color:var(--gold);margin-bottom:16px;}
+.modal-label{font-size:.72rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--cream-dk);margin-bottom:7px;}
+.mod-options{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px;}
+.mod-chip{padding:6px 13px;border-radius:50px;border:1.5px solid rgba(245,237,208,.2);background:transparent;color:var(--cream);font-size:.78rem;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.mod-chip.selected{background:rgba(212,175,106,.2);border-color:var(--gold);color:var(--gold);}
+.notes-input{width:100%;padding:11px 13px;background:rgba(255,255,255,.07);border:1.5px solid rgba(245,237,208,.15);border-radius:11px;color:var(--cream);font-size:.88rem;font-family:inherit;outline:none;resize:none;height:70px;}
+.notes-input::placeholder{color:rgba(245,237,208,.3);}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+
+/* ══ CART ══ */
+#s-cart{background:var(--green-dk);color:var(--cream);}
+.cart-item-row{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid rgba(245,237,208,.08);}
+.cart-item-emoji{font-size:1.4rem;width:38px;text-align:center;flex-shrink:0;margin-top:2px;}
+.cart-item-info{flex:1;min-width:0;}
+.cart-item-name{font-size:.88rem;font-weight:600;color:var(--cream);}
+.cart-item-mods{font-size:.72rem;color:var(--gold);margin-top:1px;}
+.cart-item-price{font-size:.78rem;color:var(--gold);margin-top:2px;}
+.cart-item-qty{font-size:.7rem;color:var(--gray);}
+.cart-item-right{text-align:right;flex-shrink:0;}
+.cart-item-total{font-weight:700;color:var(--cream);font-size:.9rem;}
+.cart-remove-btn{background:none;border:none;color:var(--gray);font-size:.68rem;cursor:pointer;margin-top:3px;display:block;width:100%;}
+
+/* Split bill */
+.split-section{background:rgba(255,255,255,.04);border-radius:13px;padding:15px;margin:14px 0;}
+.split-label{font-size:.8rem;font-weight:600;color:var(--cream);margin-bottom:10px;}
+.split-options{display:flex;gap:7px;}
+.split-opt{flex:1;padding:9px 4px;border-radius:9px;border:1.5px solid rgba(245,237,208,.2);background:transparent;color:var(--cream);font-size:.82rem;font-weight:700;cursor:pointer;text-align:center;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.split-opt.selected{background:var(--gold);border-color:var(--gold);color:var(--green-dk);}
+.split-note{font-size:.72rem;color:var(--gray);margin-top:7px;text-align:center;}
+
+.tip-section{background:rgba(255,255,255,.04);border-radius:13px;padding:15px;margin-bottom:14px;}
+.tip-label{font-size:.8rem;font-weight:600;color:var(--cream);margin-bottom:9px;}
+.tip-options{display:flex;gap:7px;margin-bottom:7px;}
+.tip-opt{flex:1;padding:9px 4px;border-radius:9px;border:1.5px solid rgba(245,237,208,.2);background:transparent;color:var(--cream);font-size:.82rem;font-weight:700;cursor:pointer;text-align:center;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.tip-opt.selected{background:var(--gold);border-color:var(--gold);color:var(--green-dk);}
+.order-summary{background:rgba(0,0,0,.2);border-radius:12px;padding:14px;margin-bottom:16px;}
+.summary-row{display:flex;justify-content:space-between;font-size:.85rem;padding:3px 0;color:var(--gray);}
+.summary-row.total{color:var(--cream);font-weight:800;font-size:1rem;border-top:1px solid rgba(245,237,208,.12);margin-top:7px;padding-top:8px;}
+.summary-row.your-share{color:#4CAF50;font-weight:700;}
+
+/* ══ PAYMENT ══ */
+#s-payment{background:var(--green-dk);color:var(--cream);}
+.payment-amount{background:linear-gradient(135deg,rgba(212,175,106,.15),rgba(212,175,106,.05));border:1px solid rgba(212,175,106,.25);border-radius:13px;padding:17px;text-align:center;margin-bottom:18px;}
+.pay-label{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--gray);margin-bottom:3px;}
+.pay-amount{font-size:2.1rem;font-weight:900;color:var(--cream);}
+.pay-venue{font-size:.75rem;color:var(--gold);margin-top:3px;}
+.card-preview{background:linear-gradient(135deg,#2d5a3d,#1a3525);border-radius:16px;padding:18px;margin-bottom:17px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.card-preview::before{content:'';position:absolute;top:-40%;right:-20%;width:160px;height:160px;background:radial-gradient(circle,rgba(212,175,106,.15) 0%,transparent 70%);}
+.card-chip{font-size:1.3rem;margin-bottom:12px;}
+.card-number{font-size:.9rem;letter-spacing:3px;font-weight:600;color:var(--cream-dk);margin-bottom:12px;font-family:'Courier New',monospace;}
+.card-bottom{display:flex;justify-content:space-between;align-items:flex-end;}
+.card-holder{font-size:.68rem;color:rgba(245,237,208,.6);text-transform:uppercase;letter-spacing:1px;}
+.card-holder span{display:block;font-size:.82rem;color:var(--cream);font-weight:600;margin-top:1px;}
+.card-expiry{font-size:.68rem;color:rgba(245,237,208,.6);text-align:right;}
+.card-expiry span{display:block;font-size:.82rem;color:var(--cream);font-weight:600;margin-top:1px;}
+.pay-methods{display:flex;gap:8px;margin-bottom:16px;}
+.pay-method{flex:1;padding:10px;border-radius:10px;border:1.5px solid rgba(245,237,208,.15);background:rgba(255,255,255,.04);color:var(--cream);font-size:.78rem;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.pay-method .pm-icon{font-size:1.2rem;display:block;margin-bottom:3px;}
+.pay-method.selected{border-color:var(--gold);background:rgba(212,175,106,.1);}
+.secure-note{display:flex;align-items:center;justify-content:center;gap:5px;font-size:.72rem;color:var(--gray);margin-bottom:12px;}
+
+/* ══ PROCESSING ══ */
+#s-processing{background:var(--green-dk);color:var(--cream);align-items:center;justify-content:center;text-align:center;}
+.processing-spinner{width:68px;height:68px;border-radius:50%;border:6px solid rgba(245,237,208,.1);border-top-color:var(--gold);animation:spin .9s linear infinite;margin:0 auto 22px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ══ ORDER READY ══ */
+#s-ready{background:linear-gradient(160deg,var(--green-dk) 0%,#0f1f0f 100%);color:var(--cream);align-items:center;justify-content:center;text-align:center;padding:32px 20px;}
+.ready-icon-wrap{position:relative;margin:0 auto 20px;width:90px;height:90px;}
+.ready-ring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--gold);animation:ring-pulse 2s ease-in-out infinite;}
+@keyframes ring-pulse{0%,100%{transform:scale(1);opacity:.8;}50%{transform:scale(1.1);opacity:.3;}}
+.ready-ring-2{animation-delay:.5s;border-color:rgba(212,175,106,.4);}
+.ready-icon{position:absolute;inset:8px;background:linear-gradient(135deg,var(--green-lt),var(--green));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.order-number-card{background:rgba(255,255,255,.05);border:1.5px solid rgba(212,175,106,.3);border-radius:17px;padding:20px 24px;margin:0 auto 20px;max-width:260px;}
+.order-num-label{font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--gray);margin-bottom:6px;}
+.order-num{font-size:3rem;font-weight:900;color:var(--gold);line-height:1;}
+.order-venue{font-size:.78rem;color:var(--gray);margin-top:4px;}
+.show-bartender{font-size:.82rem;color:var(--gray);margin-bottom:22px;line-height:1.6;}
+.show-bartender strong{color:var(--cream);}
+.order-items-summary{background:rgba(255,255,255,.04);border-radius:12px;padding:14px;margin-bottom:20px;text-align:left;width:100%;max-width:290px;}
+.order-items-title{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:8px;}
+.order-item-line{display:flex;justify-content:space-between;font-size:.82rem;color:var(--cream-dk);padding:3px 0;}
+.new-order-btn{background:rgba(255,255,255,.06);border:1.5px solid rgba(245,237,208,.2);border-radius:50px;color:var(--cream);font-size:.86rem;font-weight:600;padding:11px 24px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+</style>
+</head>
+<body>
+<div id="phone-shell">
+<div id="phone">
+
+<div class="status-bar">
+  <span class="sb-time" id="sb-time">9:41</span>
+  <span class="sb-icons"><span style="letter-spacing:1px;font-size:.65rem;">▂▄▆</span><span style="font-size:.65rem;border:1.5px solid var(--cream);border-radius:2px;padding:1px 4px;position:relative;">▮▮▮</span></span>
+</div>
+
+<!-- ══ SCREEN 0: LANDING ══ -->
+<div id="s-landing" class="screen active">
+  <div class="landing-hero">
+    <div class="logo-lockup">
+      <img src="/cocktail_1.png" alt="SkipSip" style="max-width:72px;display:block;margin:0 auto 6px;">
+      <img src="/logo_text.png" alt="SkipSip" style="max-width:220px;display:block;margin:0 auto;">
+      <div class="logo-tagline">Skip the Wait. Order Your Drink.</div>
+    </div>
+  </div>
+  <div class="landing-features">
+    <div class="feature-card">
+      <span class="feature-icon">📱</span>
+      <div class="feature-text"><h3>Scan &amp; Order</h3><p>Scan any QR code at the bar and order right from your phone — no waiting in line.</p></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🔔</span>
+      <div class="feature-text"><h3>Get Notified</h3><p>Your phone alerts you the moment your drink is ready. No more hovering at the bar.</p></div>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎨</span>
+      <div class="feature-text"><h3>Customize Freely</h3><p>Extra lime, less ice, diet mixer — communicate your order perfectly every time.</p></div>
+    </div>
+  </div>
+  <div class="landing-cta">
+    <div class="star-rating"><span class="stars">★★★★★</span><span class="rating-text">Loved by bar-goers across Davis</span></div>
+    <button class="btn btn-primary" onclick="goTo('s-signup')">Try the Demo</button>
+    <button class="btn btn-outline" onclick="goTo('s-signup')" style="font-size:.84rem;padding:12px;">Already have an account? Sign in</button>
+    <p style="text-align:center;font-size:.7rem;color:var(--gray);">Interactive product demo</p>
+  </div>
+</div>
+
+<!-- ══ SCREEN 1: SIGN UP ══ -->
+<div id="s-signup" class="screen">
+  <div class="screen-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <button class="back-btn" onclick="goTo('s-landing')" style="margin-bottom:0;">← Back</button>
+      <div style="display:flex;align-items:center;gap:5px;"><img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;"><img src="/logo_text.png" style="height:14px;object-fit:contain;flex-shrink:0;"></div>
+    </div>
+    <h2 class="screen-title">Create Account</h2>
+    <p class="screen-sub">Join SkipSip to start ordering</p>
+  </div>
+  <div class="screen-body">
+    <button class="btn btn-social" onclick="socialSignup()" style="background:rgba(255,255,255,.08);color:var(--cream);border:1.5px solid rgba(245,237,208,.2);margin-bottom:5px;"><span>🍎</span> Continue with Apple</button>
+    <button class="btn btn-social" onclick="socialSignup()" style="background:#4285F4;color:white;margin-bottom:5px;"><span style="font-weight:900;">G</span> Continue with Google</button>
+    <div class="or-divider" style="margin:8px 0;">or sign up with email</div>
+    <div class="field" style="margin-bottom:10px;"><label>First Name</label><input type="text" id="inp-first" placeholder="Natalie" autocomplete="given-name"></div>
+    <div class="field" style="margin-bottom:10px;"><label>Last Name</label><input type="text" id="inp-last" placeholder="Davis" autocomplete="family-name"></div>
+    <div class="field" style="margin-bottom:10px;"><label>Email Address</label><input type="email" id="inp-email" placeholder="natalie@ucdavis.edu" autocomplete="email"></div>
+    <div class="field" style="margin-bottom:10px;"><label>Phone Number</label><input type="tel" id="inp-phone" placeholder="(530) 555-0100" autocomplete="tel"></div>
+    <div class="field" style="margin-bottom:10px;"><label>Password</label><input type="password" placeholder="Create a password"></div>
+    <button class="btn btn-primary" onclick="submitSignup()" style="margin-top:14px;">Create Account →</button>
+    <p class="terms-text">By creating an account you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. Age verification required.</p>
+  </div>
+</div>
+
+<!-- ══ SCREEN 2: ID VERIFY ══ -->
+<div id="s-verify" class="screen">
+  <div class="screen-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <button class="back-btn" onclick="goTo('s-signup')" style="margin-bottom:0;">← Back</button>
+      <div style="display:flex;align-items:center;gap:5px;"><img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;"><img src="/logo_text.png" style="height:14px;object-fit:contain;flex-shrink:0;"></div>
+    </div>
+    <h2 class="screen-title">Verify Your Age</h2>
+    <p class="screen-sub">Required for ordering alcohol — one-time setup</p>
+  </div>
+  <div class="screen-body">
+    <div class="id-note" style="margin-top:14px;">🔒 Your ID is used to confirm you are 21+ and to personalize your experience at partner bars. SkipSip may share anonymized preferences with partner venues to improve drink recommendations.</div>
+    <div class="id-upload-area" id="id-upload-area" onclick="simulateScan()">
+      <span class="id-upload-icon" id="id-icon">🪪</span>
+      <div class="id-upload-text" id="id-title">Tap to scan your ID</div>
+      <div class="id-upload-sub" id="id-sub">Driver's license, state ID, or passport</div>
+      <div id="id-scan-anim" style="display:none;margin-top:13px;">
+        <div style="width:100%;height:3px;background:rgba(245,237,208,.1);border-radius:2px;overflow:hidden;">
+          <div id="scan-bar" style="height:100%;width:0%;background:var(--gold);border-radius:2px;transition:width 1.8s ease;"></div>
+        </div>
+        <div style="font-size:.72rem;color:var(--gold);margin-top:7px;">Scanning…</div>
+      </div>
+    </div>
+    <div class="verify-status" id="verify-status">
+      <div class="verify-checkmark">✓</div>
+      <div>
+        <div style="font-weight:700;font-size:.86rem;">Age Verified ✓</div>
+        <div class="verify-detail">Name: Natalie Davis &nbsp;·&nbsp; DOB: ••/••/2003</div>
+        <div class="verify-detail" style="color:#4CAF50;">You are 21+ and eligible to order</div>
+      </div>
+    </div>
+    <div style="flex:1;min-height:10px;"></div>
+    <button class="btn btn-primary" id="verify-btn" onclick="goTo('s-menu')" disabled style="opacity:.4;margin-top:14px;">Continue to Menu →</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 3: MENU ══ -->
+<div id="s-menu" class="screen">
+  <div class="menu-header">
+    <div class="venue-bar">
+      <div>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;">
+          <img src="/logo_text.png" style="height:18px;object-fit:contain;">
+        </div>
+        <div class="venue-status"><span class="status-dot"></span>Live</div>
+      </div>
+      <button class="cart-fab" onclick="goTo('s-cart')">
+        <span>🛒</span>
+        <span id="cart-total-label">$0.00</span>
+        <div class="cart-badge" id="cart-badge">0</div>
+      </button>
+    </div>
+    <div class="category-tabs">
+      <button class="tab-btn active" onclick="filterMenu('all',this)">All</button>
+      <button class="tab-btn" onclick="filterMenu('cocktails',this)">🍸 Cocktails</button>
+      <button class="tab-btn" onclick="filterMenu('beer',this)">🍺 Beer</button>
+      <button class="tab-btn" onclick="filterMenu('wine',this)">🍷 Wine</button>
+      <button class="tab-btn" onclick="filterMenu('shots',this)">🥃 Shots</button>
+      <button class="tab-btn" onclick="filterMenu('na',this)">🧃 N/A</button>
+    </div>
+  </div>
+  <div class="menu-body" id="menu-body"></div>
+  <div class="menu-checkout-bar">
+    <button class="btn btn-primary" id="menu-checkout-btn" onclick="goTo('s-cart')" style="opacity:.45;pointer-events:none;">View Order ($0.00)</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 4: CART ══ -->
+<div id="s-cart" class="screen">
+  <div class="screen-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <button class="back-btn" onclick="goTo('s-menu')" style="margin-bottom:0;">← Back to Menu</button>
+      <div style="display:flex;align-items:center;gap:5px;"><img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;"><img src="/logo_text.png" style="height:14px;object-fit:contain;flex-shrink:0;"></div>
+    </div>
+    <h2 class="screen-title">Your Order</h2>
+    <p class="screen-sub">The Barrel &amp; Vine</p>
+  </div>
+  <div class="screen-body">
+    <div id="cart-items-list"></div>
+    <button onclick="startGroupOrder()" style="width:100%;padding:10px;border-radius:50px;border:1.5px solid rgba(245,237,208,0.2);background:rgba(255,255,255,0.05);color:var(--cream);font-size:.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;margin-bottom:14px;-webkit-tap-highlight-color:transparent;">👥 Start a Group Order</button>
+    <div class="tip-section">
+      <div class="tip-label">Add a tip for your bartender</div>
+      <div class="tip-options">
+        <button class="tip-opt" onclick="selectTip(0,this)">No tip</button>
+        <button class="tip-opt" onclick="selectTip(15,this)">15%</button>
+        <button class="tip-opt selected" onclick="selectTip(20,this)">20%</button>
+        <button class="tip-opt" onclick="selectTip(25,this)">25%</button>
+      </div>
+    </div>
+    <div class="order-summary" id="order-summary"></div>
+    <button class="btn btn-primary" onclick="goTo('s-payment')">Proceed to Payment →</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 5: PAYMENT ══ -->
+<div id="s-payment" class="screen">
+  <div class="screen-header">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <button class="back-btn" onclick="goTo('s-cart')" style="margin-bottom:0;">← Back</button>
+      <div style="display:flex;align-items:center;gap:5px;"><img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;"><img src="/logo_text.png" style="height:14px;object-fit:contain;flex-shrink:0;"></div>
+    </div>
+    <h2 class="screen-title">Payment</h2>
+    <p class="screen-sub">The Barrel &amp; Vine</p>
+  </div>
+  <div class="screen-body">
+    <div class="payment-amount" style="margin-top:14px;">
+      <div class="pay-label">Amount Due</div>
+      <div class="pay-amount" id="pay-amount-display">$0.00</div>
+      <div class="pay-venue">The Barrel &amp; Vine</div>
+    </div>
+    <div class="pay-methods">
+      <div class="pay-method" onclick="selectPayMethod(this)"><span class="pm-icon">💳</span>Card</div>
+      <div class="pay-method selected" onclick="selectPayMethod(this)"><span class="pm-icon">🍎</span>Apple Pay</div>
+      <div class="pay-method" onclick="selectPayMethod(this)"><span class="pm-icon" style="font-size:1.2rem;display:block;margin-bottom:3px;font-weight:900;line-height:1.2rem;">G</span>Google Pay</div>
+    </div>
+    <div id="card-fields-wrap">
+      <div class="card-preview" id="card-preview">
+        <div class="card-chip">💳</div>
+        <div class="card-number">•••• &nbsp;•••• &nbsp;•••• &nbsp;4242</div>
+        <div class="card-bottom">
+          <div class="card-holder">Card Holder<span>N. DAVIS</span></div>
+          <div class="card-expiry">Expires<span>09 / 26</span></div>
+        </div>
+      </div>
+      <div id="card-row-1" style="display:flex;gap:9px;margin-bottom:7px;">
+        <div style="flex:2"><div class="field"><label>Card Number</label><input type="text" value="•••• •••• •••• 4242" readonly style="opacity:.7;"></div></div>
+      </div>
+      <div id="card-row-2" style="display:flex;gap:9px;margin-bottom:5px;">
+        <div style="flex:1"><div class="field"><label>Expiry</label><input type="text" value="09 / 26" readonly style="opacity:.7;"></div></div>
+        <div style="flex:1"><div class="field"><label>CVV</label><input type="password" value="•••" readonly style="opacity:.7;"></div></div>
+      </div>
+    </div>
+    <div id="wallet-auth-msg" style="display:none;text-align:center;padding:30px 0;color:var(--gold);font-size:1rem;font-weight:600;"></div>
+    <div class="secure-note">🔒 Secured by 256-bit SSL encryption</div>
+    <button class="btn btn-gold" onclick="processPayment()" style="font-size:.98rem;">Pay <span id="pay-btn-amount">$0.00</span> →</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 6: PROCESSING ══ -->
+<div id="s-processing" class="screen">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:32px 24px;">
+    <div style="display:flex;align-items:center;gap:5px;margin-bottom:20px;"><img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;"><img src="/logo_text.png" style="height:14px;object-fit:contain;flex-shrink:0;"></div>
+    <div class="processing-spinner"></div>
+    <h2 style="margin-bottom:9px;color:var(--cream);">Processing Payment…</h2>
+    <p id="processing-msg" style="color:var(--gray);font-size:.85rem;">Contacting The Barrel &amp; Vine…</p>
+  </div>
+</div>
+
+<!-- ══ SCREEN 7: ORDER READY ══ -->
+<div id="s-ready" class="screen">
+  <div style="display:flex;align-items:center;gap:5px;margin-bottom:12px;"><img src="/cocktail_1.png" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;"><img src="/logo_text.png" style="height:14px;object-fit:contain;flex-shrink:0;"></div>
+  <div class="ready-icon-wrap">
+    <div class="ready-ring"></div>
+    <div class="ready-ring ready-ring-2"></div>
+    <div class="ready-icon"></div>
+  </div>
+  <h2 style="font-size:1.65rem;margin-bottom:6px;">Order Received!</h2>
+  <p style="color:var(--gray);font-size:.84rem;margin-bottom:22px;">Your bartender is crafting your drinks right now</p>
+  <div class="order-number-card">
+    <div class="order-num-label">Your Pickup Number</div>
+    <div class="order-num">#247</div>
+    <div class="order-venue">The Barrel &amp; Vine</div>
+  </div>
+  <p class="show-bartender">When notified — or your number is called — show <strong>#247</strong> to your bartender to collect your order. 🎉</p>
+  <div class="order-items-summary" id="ready-items-list"></div>
+  <div style="width:100%;max-width:290px;background:rgba(255,255,255,.06);border-radius:50px;padding:13px 17px;margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span style="font-size:.72rem;color:var(--gray);">Order Status</span>
+      <span style="font-size:.72rem;color:#4CAF50;font-weight:700;" id="status-label">Preparing…</span>
+    </div>
+    <div style="background:rgba(255,255,255,.08);border-radius:50px;height:7px;overflow:hidden;">
+      <div id="status-bar-fill" style="height:100%;width:30%;background:linear-gradient(90deg,var(--green-lt),var(--gold));border-radius:50px;transition:width .8s ease;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:.66rem;color:var(--gray);">
+      <span>✓ Received</span>
+      <span id="step-prep" style="opacity:.4;">Preparing</span>
+      <span id="step-ready" style="opacity:.4;">Ready!</span>
+    </div>
+  </div>
+  <div style="margin-bottom:16px;text-align:center;">
+    <div style="font-size:.72rem;color:var(--gray);margin-bottom:6px;">Rate your experience</div>
+    <div class="rating-stars" style="display:flex;gap:4px;justify-content:center;">
+      <button onclick="rateStars(1,this)" class="star-btn" style="background:none;border:none;font-size:1.4rem;color:rgba(245,237,208,.3);cursor:pointer;">★</button>
+      <button onclick="rateStars(2,this)" class="star-btn" style="background:none;border:none;font-size:1.4rem;color:rgba(245,237,208,.3);cursor:pointer;">★</button>
+      <button onclick="rateStars(3,this)" class="star-btn" style="background:none;border:none;font-size:1.4rem;color:rgba(245,237,208,.3);cursor:pointer;">★</button>
+      <button onclick="rateStars(4,this)" class="star-btn" style="background:none;border:none;font-size:1.4rem;color:rgba(245,237,208,.3);cursor:pointer;">★</button>
+      <button onclick="rateStars(5,this)" class="star-btn" style="background:none;border:none;font-size:1.4rem;color:rgba(245,237,208,.3);cursor:pointer;">★</button>
+    </div>
+  </div>
+  <button class="new-order-btn" onclick="resetApp()">+ Order Another Round</button>
+  <div style="margin-top:16px;text-align:center;">
+    <img src="/logo_text.png" alt="SkipSip" style="max-width:70px;display:block;margin:0 auto;opacity:0.5;">
+  </div>
+</div>
+
+<!-- ══ CUSTOMIZE MODAL ══ -->
+<div class="modal-overlay" id="customize-modal" onclick="closeModalOnOverlay(event)">
+  <div class="modal-sheet">
+    <div class="modal-title">Customize Your Drink</div>
+    <div class="modal-item-name" id="modal-item-name"></div>
+    <div class="modal-label">Modifications</div>
+    <div class="mod-options" id="mod-options"></div>
+    <div class="modal-label">Special Instructions</div>
+    <textarea class="notes-input" id="notes-input" placeholder="e.g. extra lime, no sugar, light on ice…"></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()" style="background:rgba(255,255,255,.07);color:var(--cream);border:1.5px solid rgba(245,237,208,.2);flex:1;padding:13px;">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmCustomize()" style="flex:2;padding:13px;">Add to Order →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="home-indicator"></div>
+</div><!-- /phone -->
+</div><!-- /shell -->
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+const cart={};
+let tipPercent=20;
+let currentScreen='s-landing';
+let idScanned=false;
+let customizeItemId=null;
+let pendingMods=[];
+
+// ── Menu Data ──────────────────────────────────────────────────
+const menuItems=[
+  {id:'c1',cat:'cocktails',emoji:'🍸',name:'Classic Margarita',desc:'Tequila, triple sec, fresh lime, salt rim',price:12,mods:['Extra lime','No salt rim','Blended','On the rocks','Extra strong','Light on alcohol']},
+  {id:'c2',cat:'cocktails',emoji:'🍹',name:'Aperol Spritz',desc:'Aperol, prosecco, soda, orange slice',price:13,mods:['Extra soda','Light Aperol','Extra orange','No ice']},
+  {id:'c3',cat:'cocktails',emoji:'🥂',name:'Moscow Mule',desc:'Vodka, ginger beer, lime, mint',price:12,mods:['Extra ginger beer','Extra lime','Extra mint','Light vodka','No mint']},
+  {id:'c4',cat:'cocktails',emoji:'🍸',name:'Old Fashioned',desc:'Bourbon, bitters, sugar, orange peel',price:14,mods:['Extra bitters','Less sweet','Neat','On the rocks','Rye instead of bourbon']},
+  {id:'c5',cat:'cocktails',emoji:'🍹',name:'Paloma',desc:'Tequila, grapefruit soda, lime, salt rim',price:12,mods:['Extra lime','No salt rim','Diet soda','Extra strong']},
+  {id:'c6',cat:'cocktails',emoji:'🍸',name:'Dark & Stormy',desc:'Dark rum, ginger beer, fresh lime',price:11,mods:['Extra ginger beer','Extra lime','Light rum','Double rum']},
+  {id:'b1',cat:'beer',emoji:'🍺',name:'Modelo Especial',desc:'Mexican lager · 4.4% ABV · 16 oz',price:7,mods:['With lime','Chilled glass']},
+  {id:'b2',cat:'beer',emoji:'🍺',name:'Sierra Nevada Pale Ale',desc:'Classic American pale ale · 5.6% ABV',price:8,mods:['Chilled glass']},
+  {id:'b3',cat:'beer',emoji:'🍺',name:'Lagunitas IPA',desc:'West Coast IPA · 6.2% ABV · hoppy',price:8,mods:['Chilled glass']},
+  {id:'b4',cat:'beer',emoji:'🥤',name:'White Claw Hard Seltzer',desc:'Black cherry · 5% ABV · 12 oz',price:6,mods:['Over ice']},
+  {id:'b5',cat:'beer',emoji:'🍺',name:'Blue Moon',desc:'Belgian wheat ale · 5.4% · orange peel',price:7,mods:['Extra orange','No orange','Chilled glass']},
+  {id:'w1',cat:'wine',emoji:'🍷',name:'House Cabernet',desc:'Full-bodied red · California · 6 oz pour',price:10,mods:['Room temperature','Extra pour (charge applies)']},
+  {id:'w2',cat:'wine',emoji:'🥂',name:'Sauvignon Blanc',desc:'Crisp & citrusy white · New Zealand · 6 oz',price:10,mods:['Over ice','Extra cold']},
+  {id:'w3',cat:'wine',emoji:'🍷',name:'Dry Rosé',desc:'Provençal-style · France · 6 oz pour',price:11,mods:['Over ice','Extra cold']},
+  {id:'w4',cat:'wine',emoji:'🥂',name:'Prosecco',desc:'Italian sparkling · 5 oz by the glass',price:10,mods:['Extra cold']},
+  {id:'s1',cat:'shots',emoji:'🥃',name:'Tequila Shot',desc:'Patron Silver · salt & lime on the side',price:8,mods:['No salt','No lime','Double']},
+  {id:'s2',cat:'shots',emoji:'🥃',name:'Jameson Irish Whiskey',desc:'Smooth Irish blend · served neat',price:7,mods:['On the rocks','Double']},
+  {id:'s3',cat:'shots',emoji:'🥃',name:'Fireball',desc:'Cinnamon whisky · 33% ABV · chilled',price:6,mods:['Double']},
+  {id:'s4',cat:'shots',emoji:'🥃',name:'Jägermeister',desc:'German herbal liqueur · served ice cold',price:7,mods:['Double']},
+  {id:'n1',cat:'na',emoji:'🧃',name:'Sparkling Lemonade',desc:'Fresh-squeezed, agave, sparkling water',price:5,mods:['Extra lemon','Less sweet','No ice','With mint']},
+  {id:'n2',cat:'na',emoji:'🌿',name:'Virgin Mojito',desc:'Lime, fresh mint, soda, simple syrup',price:6,mods:['Extra mint','Extra lime','Less sweet','No sugar']},
+  {id:'n3',cat:'na',emoji:'🍒',name:'Shirley Temple',desc:'Grenadine, lemon-lime soda, cherry',price:5,mods:['Extra cherry','Less sweet','No ice']},
+];
+
+// ── Navigation ─────────────────────────────────────────────────
+function goTo(id){
+  const prev=document.getElementById(currentScreen);
+  const next=document.getElementById(id);
+  if(!next||id===currentScreen)return;
+  prev.classList.add('exit-left');
+  setTimeout(()=>{
+    prev.classList.remove('active','exit-left');
+    prev.style.transform='';
+  },350);
+  // Do NOT set inline style — CSS .screen already defines translateX(30px)
+  // Adding .active triggers the CSS transition to translateX(0)
+  next.style.transform='';
+  next.classList.add('active');
+  next.scrollTop=0;
+  currentScreen=id;
+  if(id==='s-menu')renderMenu('all');
+  if(id==='s-cart')renderCart();
+  if(id==='s-payment')renderPaymentScreen();
+  if(id==='s-ready')startOrderAnimation();
+}
+
+// ── Toast (inside phone) ───────────────────────────────────────
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── Time ───────────────────────────────────────────────────────
+function updateTime(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes().toString().padStart(2,'0');
+  document.getElementById('sb-time').textContent=`${(h%12)||12}:${m}`;
+}
+updateTime();
+setInterval(updateTime,30000);
+
+// ── Auth ───────────────────────────────────────────────────────
+function socialSignup(){showToast('✅ Signed in — verify your age!');setTimeout(()=>goTo('s-verify'),700);}
+function submitSignup(){
+  showToast('✅ Account created — verify your age!');
+  setTimeout(()=>goTo('s-verify'),700);
+}
+
+// ── ID Scan ────────────────────────────────────────────────────
+function simulateScan(){
+  if(idScanned)return;
+  document.getElementById('id-title').textContent='Scanning ID…';
+  document.getElementById('id-sub').textContent='Hold still…';
+  const anim=document.getElementById('id-scan-anim');
+  const bar=document.getElementById('scan-bar');
+  anim.style.display='block';
+  setTimeout(()=>{bar.style.width='100%';},50);
+  setTimeout(()=>{
+    anim.style.display='none';
+    document.getElementById('id-icon').textContent='✅';
+    document.getElementById('id-title').textContent='ID Scanned Successfully!';
+    document.getElementById('id-sub').textContent='Age verified — you\'re good to go';
+    document.getElementById('id-upload-area').classList.add('scanned');
+    idScanned=true;
+    document.getElementById('verify-status').classList.add('show');
+    const btn=document.getElementById('verify-btn');
+    btn.disabled=false;btn.style.opacity='1';
+    showToast('🎉 Age verified! You\'re 21+');
+  },2200);
+}
+
+// ── Menu Render ────────────────────────────────────────────────
+const catLabels={cocktails:'🍸 Cocktails',beer:'🍺 Beer & Seltzers',wine:'🍷 Wine',shots:'🥃 Shots',na:'🧃 Non-Alcoholic'};
+
+function renderMenu(cat){
+  const body=document.getElementById('menu-body');
+  const cats=cat==='all'?['cocktails','beer','wine','shots','na']:[cat];
+  let html='';
+  cats.forEach(c=>{
+    const items=menuItems.filter(i=>i.cat===c);
+    if(!items.length)return;
+    html+=`<div class="menu-section-title">${catLabels[c]}</div>`;
+    items.forEach(item=>{
+      const qty=cart[item.id]?cart[item.id].qty:0;
+      const mods=cart[item.id]&&cart[item.id].mods&&cart[item.id].mods.length?`<div style="font-size:.65rem;color:var(--gold);margin-top:2px;">✏️ ${cart[item.id].mods.join(', ')}</div>`:'';
+      html+=`<div class="menu-item" id="mi-${item.id}">
+        <div class="item-emoji">${item.emoji}</div>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-desc">${item.desc}</div>
+          ${mods}
+          <div class="item-price-row">
+            <span class="item-price">$${item.price}.00</span>
+            <span class="customize-link" onclick="openCustomize('${item.id}',event)">+ Customize</span>
+          </div>
+        </div>
+        ${qty===0
+          ?`<button class="add-btn" onclick="addItem('${item.id}')">+</button>`
+          :`<div class="qty-control">
+              <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
+              <span class="qty-num" id="qnum-${item.id}">${qty}</span>
+              <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
+            </div>`
+        }
+      </div>`;
+    });
+  });
+  body.innerHTML=html;
+  updateCartFab();
+  updateMenuCheckoutBtn();
+}
+
+function filterMenu(cat,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMenu(cat);
+}
+
+function addItem(id){
+  const item=menuItems.find(i=>i.id===id);
+  if(!item)return;
+  if(!cart[id])cart[id]={...item,qty:1,mods:[],notes:''};
+  else cart[id].qty++;
+  showToast(`🛒 ${item.name} added`);
+  reRenderItem(id);
+  updateCartFab();
+  updateMenuCheckoutBtn();
+}
+
+function changeQty(id,delta){
+  if(!cart[id])return;
+  cart[id].qty=Math.max(0,cart[id].qty+delta);
+  if(cart[id].qty===0)delete cart[id];
+  reRenderItem(id);
+  updateCartFab();
+  updateMenuCheckoutBtn();
+}
+
+function reRenderItem(id){
+  const mi=document.getElementById(`mi-${id}`);
+  if(!mi)return;
+  const item=menuItems.find(i=>i.id===id);
+  const qty=cart[id]?cart[id].qty:0;
+  const modsEl=mi.querySelector('.item-info');
+  const mods=cart[id]&&cart[id].mods&&cart[id].mods.length?`<div style="font-size:.65rem;color:var(--gold);margin-top:2px;">✏️ ${cart[id].mods.join(', ')}</div>`:'';
+  modsEl.innerHTML=`
+    <div class="item-name">${item.name}</div>
+    <div class="item-desc">${item.desc}</div>
+    ${mods}
+    <div class="item-price-row">
+      <span class="item-price">$${item.price}.00</span>
+      <span class="customize-link" onclick="openCustomize('${item.id}',event)">+ Customize</span>
+    </div>`;
+  const ctrl=mi.querySelector('.add-btn, .qty-control');
+  if(ctrl){
+    if(qty===0){
+      ctrl.outerHTML=`<button class="add-btn" onclick="addItem('${id}')">+</button>`;
+    } else {
+      if(ctrl.classList.contains('add-btn')){
+        ctrl.outerHTML=`<div class="qty-control"><button class="qty-btn" onclick="changeQty('${id}',-1)">−</button><span class="qty-num" id="qnum-${id}">${qty}</span><button class="qty-btn" onclick="changeQty('${id}',1)">+</button></div>`;
+      } else {
+        const qnum=document.getElementById(`qnum-${id}`);
+        if(qnum)qnum.textContent=qty;
+      }
+    }
+  }
+}
+
+function updateCartFab(){
+  const total=cartTotal();
+  const count=Object.values(cart).reduce((a,i)=>a+i.qty,0);
+  document.getElementById('cart-total-label').textContent=`$${total.toFixed(2)}`;
+  document.getElementById('cart-badge').textContent=count;
+}
+
+function updateMenuCheckoutBtn(){
+  const btn=document.getElementById('menu-checkout-btn');
+  const count=Object.values(cart).reduce((a,i)=>a+i.qty,0);
+  if(count>0){
+    btn.textContent=`View Order ($${cartTotal().toFixed(2)}) →`;
+    btn.style.opacity='1';
+    btn.style.pointerEvents='auto';
+  } else {
+    btn.textContent='View Order ($0.00)';
+    btn.style.opacity='.4';
+    btn.style.pointerEvents='none';
+  }
+}
+
+// ── Customize Modal ────────────────────────────────────────────
+function openCustomize(id,e){
+  if(e)e.stopPropagation();
+  customizeItemId=id;
+  const item=menuItems.find(i=>i.id===id);
+  document.getElementById('modal-item-name').textContent=item.name;
+  pendingMods=cart[id]?[...cart[id].mods]:[];
+  const notesInput=document.getElementById('notes-input');
+  notesInput.value=cart[id]?cart[id].notes||'':'';
+
+  const mopts=document.getElementById('mod-options');
+  mopts.innerHTML=item.mods.map(m=>`<button class="mod-chip${pendingMods.includes(m)?' selected':''}" onclick="toggleMod('${m}',this)">${m}</button>`).join('');
+  document.getElementById('customize-modal').classList.add('open');
+}
+
+function toggleMod(mod,btn){
+  btn.classList.toggle('selected');
+  if(pendingMods.includes(mod))pendingMods=pendingMods.filter(m=>m!==mod);
+  else pendingMods.push(mod);
+}
+
+function confirmCustomize(){
+  const id=customizeItemId;
+  if(!id)return;
+  const notes=document.getElementById('notes-input').value.trim();
+  if(!cart[id]){
+    const item=menuItems.find(i=>i.id===id);
+    cart[id]={...item,qty:1,mods:pendingMods,notes};
+  } else {
+    cart[id].mods=pendingMods;
+    cart[id].notes=notes;
+  }
+  closeModal();
+  showToast('✅ Customization saved!');
+  reRenderItem(id);
+  updateCartFab();
+  updateMenuCheckoutBtn();
+}
+
+function closeModal(){document.getElementById('customize-modal').classList.remove('open');}
+function closeModalOnOverlay(e){if(e.target===document.getElementById('customize-modal'))closeModal();}
+
+// ── Cart ───────────────────────────────────────────────────────
+function cartSubtotal(){return Object.values(cart).reduce((a,i)=>a+i.price*i.qty,0);}
+function cartTotal(){
+  const s=cartSubtotal();
+  return s+(s*tipPercent/100)+(s*0.015);
+}
+function myShare(){return cartTotal();}
+
+function renderCart(){
+  const list=document.getElementById('cart-items-list');
+  const items=Object.values(cart);
+  if(!items.length){
+    list.innerHTML=`<div style="text-align:center;color:var(--gray);padding:24px 0;"><div style="font-size:1.8rem;margin-bottom:7px;">🛒</div><div>Your cart is empty</div><button onclick="goTo('s-menu')" style="margin-top:11px;background:none;border:none;color:var(--gold);font-size:.86rem;font-weight:600;cursor:pointer;">← Back to Menu</button></div>`;
+    renderSummary();return;
+  }
+  list.innerHTML=items.map(item=>`
+    <div class="cart-item-row">
+      <div class="cart-item-emoji">${item.emoji}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.name}</div>
+        ${item.mods&&item.mods.length?`<div class="cart-item-mods">✏️ ${item.mods.join(', ')}</div>`:''}
+        ${item.notes?`<div style="font-size:.68rem;color:var(--gray);">📝 ${item.notes}</div>`:''}
+        <div class="cart-item-price">$${item.price}.00 each · Qty: ${item.qty}</div>
+      </div>
+      <div class="cart-item-right">
+        <div class="cart-item-total">$${(item.price*item.qty).toFixed(2)}</div>
+        <button class="cart-remove-btn" onclick="removeFromCart('${item.id}')">Remove</button>
+      </div>
+    </div>`).join('');
+  renderSummary();
+}
+
+function removeFromCart(id){delete cart[id];renderCart();updateCartFab();updateMenuCheckoutBtn();}
+
+function renderSummary(){
+  const sub=cartSubtotal();
+  const tip=sub*tipPercent/100;
+  const fee=sub*0.015;
+  const total=sub+tip+fee;
+  document.getElementById('order-summary').innerHTML=`
+    <div class="summary-row"><span>Subtotal</span><span>$${sub.toFixed(2)}</span></div>
+    <div class="summary-row"><span>Tip (${tipPercent}%)</span><span>$${tip.toFixed(2)}</span></div>
+    <div class="summary-row"><span>Service fee (1.5%)</span><span>$${fee.toFixed(2)}</span></div>
+    <div class="summary-row total"><span>Total</span><span>$${total.toFixed(2)}</span></div>`;
+}
+
+function selectTip(pct,btn){
+  tipPercent=pct;
+  document.querySelectorAll('.tip-opt').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  renderSummary();
+}
+
+function startGroupOrder(){
+  showToast('🔗 Group order link copied — share with your friends!');
+}
+
+// ── Payment ────────────────────────────────────────────────────
+function renderPaymentScreen(){
+  const amount=myShare().toFixed(2);
+  document.getElementById('pay-amount-display').textContent=`$${amount}`;
+  document.getElementById('pay-btn-amount').textContent=`$${amount}`;
+  const selected=document.querySelector('.pay-method.selected');
+  if(selected)selectPayMethod(selected);
+}
+
+function selectPayMethod(el){
+  document.querySelectorAll('.pay-method').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  const label=el.textContent.trim();
+  const cardWrap=document.getElementById('card-fields-wrap');
+  const authMsg=document.getElementById('wallet-auth-msg');
+  if(label.includes('Apple Pay')){
+    cardWrap.style.display='none';
+    authMsg.style.display='block';
+    authMsg.textContent='Authenticate with Face ID 👤';
+  } else if(label.includes('Google Pay')){
+    cardWrap.style.display='none';
+    authMsg.style.display='block';
+    authMsg.textContent='Authenticate with Google Pay G';
+  } else {
+    cardWrap.style.display='block';
+    authMsg.style.display='none';
+  }
+}
+
+let currentOrderNum=247;
+let processingInterval=null;
+function processPayment(){
+  if(!Object.keys(cart).length){showToast('⚠️ Add items to your cart first');goTo('s-menu');return;}
+  currentOrderNum=Math.floor(Math.random()*900)+100;
+  const selected=document.querySelector('.pay-method.selected');
+  const label=selected?selected.textContent.trim():'';
+  if(label.includes('Apple Pay')||label.includes('Google Pay')){
+    showToast('👤 Authenticated');
+  }
+  const msgs=['Contacting The Barrel & Vine…','Securing your order…','Almost there…'];
+  let msgIdx=0;
+  const msgEl=document.getElementById('processing-msg');
+  msgEl.textContent=msgs[0];
+  processingInterval=setInterval(()=>{msgIdx=(msgIdx+1)%msgs.length;msgEl.textContent=msgs[msgIdx];},700);
+  goTo('s-processing');
+  setTimeout(()=>{if(processingInterval){clearInterval(processingInterval);processingInterval=null;}goTo('s-ready');},2200);
+}
+
+// ── Order Ready ────────────────────────────────────────────────
+function startOrderAnimation(){
+  const items=Object.values(cart);
+  const total=myShare().toFixed(2);
+  const oNum=currentOrderNum;
+  document.querySelector('.order-num').textContent='#'+oNum;
+  document.querySelector('.show-bartender').innerHTML='When notified — or your number is called — show <strong>#'+oNum+'</strong> to your bartender to collect your order. 🎉';
+  document.getElementById('ready-items-list').innerHTML=`
+    <div class="order-items-title">Order Summary</div>
+    ${items.map(i=>`<div class="order-item-line"><span>${i.qty}× ${i.emoji} ${i.name}</span><span>$${(i.price*i.qty).toFixed(2)}</span></div>`).join('')}
+    <div class="order-item-line" style="border-top:1px solid rgba(245,237,208,.1);margin-top:5px;padding-top:7px;font-weight:700;color:var(--cream);"><span>You Paid</span><span>$${total}</span></div>`;
+  const fill=document.getElementById('status-bar-fill');
+  const label=document.getElementById('status-label');
+  document.getElementById('step-prep').style.opacity='.4';document.getElementById('step-prep').style.color='';
+  document.getElementById('step-ready').style.opacity='.4';document.getElementById('step-ready').style.color='';
+  fill.style.width='30%';
+  fill.style.background='linear-gradient(90deg,var(--green-lt),var(--gold))';
+  label.textContent='Preparing…';label.style.color='#4CAF50';
+  setTimeout(()=>{
+    fill.style.width='65%';
+    document.getElementById('step-prep').style.opacity='1';document.getElementById('step-prep').style.color='var(--gold)';
+  },1200);
+  setTimeout(()=>{
+    fill.style.width='100%';fill.style.background='linear-gradient(90deg,var(--green-lt),#4CAF50)';
+    label.textContent='✓ Complete';
+    document.getElementById('step-ready').style.opacity='1';document.getElementById('step-ready').style.color='#4CAF50';document.getElementById('step-ready').style.fontWeight='700';
+    document.querySelector('#s-ready h2').textContent='Your Drink is Ready! 🎉';
+    document.querySelector('#s-ready h2').nextElementSibling.textContent='Show #'+oNum+' to your bartender to pick up your order.';
+    showToast('🔔 Your order is ready! Show #'+oNum+' to your bartender');
+  },5500);
+}
+
+// ── Star Rating ───────────────────────────────────────────────
+function rateStars(n){
+  document.querySelectorAll('.star-btn').forEach((btn,i)=>{
+    btn.style.color=i<n?'var(--gold)':'rgba(245,237,208,.3)';
+  });
+}
+
+// ── Reset ──────────────────────────────────────────────────────
+function resetApp(){
+  Object.keys(cart).forEach(k=>delete cart[k]);
+  tipPercent=20;idScanned=false;
+  document.getElementById('id-icon').textContent='🪪';
+  document.getElementById('id-title').textContent='Tap to scan your ID';
+  document.getElementById('id-sub').textContent="Driver's license, state ID, or passport";
+  document.getElementById('id-upload-area').classList.remove('scanned');
+  document.getElementById('verify-status').classList.remove('show');
+  document.getElementById('id-scan-anim').style.display='none';
+  document.getElementById('scan-bar').style.width='0%';
+  const vBtn=document.getElementById('verify-btn');vBtn.disabled=true;vBtn.style.opacity='.4';
+  document.querySelector('#s-ready h2').textContent='Order Received!';
+  document.querySelector('#s-ready h2').nextElementSibling.textContent='Your bartender is crafting your drinks right now';
+  document.querySelectorAll('.star-btn').forEach(btn=>{btn.style.color='rgba(245,237,208,.3)';});
+  goTo('s-menu');showToast('🛒 Cart cleared — start a new order!');
+}
+
+// ── Demo mode: skip landing & hide status bar when loaded via /demo ──
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('mode')==='demo'){
+    document.querySelector('.status-bar').style.display='none';
+    // Skip directly to signup screen
+    const landing = document.getElementById('s-landing');
+    const signup = document.getElementById('s-signup');
+    landing.classList.remove('active');
+    signup.classList.add('active');
+    signup.style.transform='';
+    currentScreen='s-signup';
+  }
+})();
+</script>
+</body>
+</html>
